@@ -1,51 +1,37 @@
 'use strict'
 
 class RoutingKeyParser {
-  constructor () {
-    this.rules = [
-      [/\./g, '\\.'],
-      [/\*/g, '([\\w|-]+)'],
-      [/#/g, '([\\w|.|-]*)']
-    ]
-
-    this.replaceParse = this.#memoize((pattern) => {
-      const p = this.#replace(pattern)
-      return new RegExp(p)
-    })
-    this.replaceTest = this.#memoize((pattern) => {
-      const p = this.#replace(pattern)
-      return new RegExp(`^${p}$`)
-    })
-  }
-
-  #memoize (fn) {
-    const cache = new Map()
-    return param => {
-      if (cache.has(param)) {
-        return cache.get(param)
-      }
-      const result = fn(param)
-      cache.set(param, result)
-      return result
-    }
-  }
-
-  #replace (pattern) {
-    let p = pattern
-    for (const rule of this.rules) {
-      p = p.replace(rule[0], rule[1])
-    }
-    return p
-  }
+  #cache = new Map()
 
   parse (pattern, key) {
-    const re = this.replaceParse(pattern)
-    return re.exec(key).slice(0)
+    const match = this.#getRegExp(pattern).exec(key)
+    if (!match) throw new Error(`'${key}' does not match '${pattern}'`)
+
+    const parts = match.slice()
+    for (let i = 1; i < parts.length; i++) parts[i] ??= ''
+    return parts
   }
 
   test (pattern, key) {
-    const re = this.replaceTest(pattern)
-    return re.test(key)
+    return this.#getRegExp(pattern).test(key)
+  }
+
+  // '*' matches exactly one word and '#' zero or more. The dot next to a '#' is
+  // optional together with it, since 'a.#' also matches 'a'.
+  #getRegExp (pattern) {
+    let re = this.#cache.get(pattern)
+    if (!re) {
+      const source = pattern
+        .split('.')
+        .map(word => word === '*' ? '([^.]*)' : word.replace(/[\\^$*+?()[\]{}|]/g, '\\$&'))
+        .join('\\.')
+        .replace(/^#$/, '(.*)')
+        .replace(/^#\\\./, '(?:(.*)\\.)?')
+        .replace(/\\\.#(?=\\\.|$)/, '(?:\\.(.*))?')
+      re = new RegExp(`^${source}$`)
+      this.#cache.set(pattern, re)
+    }
+    return re
   }
 }
 

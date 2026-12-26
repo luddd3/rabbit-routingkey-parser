@@ -2,8 +2,14 @@
   "name": "rabbit-routingkey-parser",
   "version": "2.0.0",
   "description": "Parses routing keys for RabbitMQ topics",
-  "main": "index.js",
   "type": "commonjs",
+  "main": "./index.js",
+  "exports": "./index.js",
+  "types": "./index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
   "engines": {
     "node": ">=22.17.0"
   },
@@ -20,7 +26,7 @@
   "author": "Mathias Lundell",
   "license": "MIT",
   "devDependencies": {
-    "eslint": "^9.39.2",
-    "neostandard": "^0.12.2"
+    "eslint": "^10.17.0",
+    "neostandard": "^0.14.2"
   }
 }

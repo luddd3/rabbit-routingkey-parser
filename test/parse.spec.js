@@ -1,6 +1,8 @@
 'use strict'
+
 const { describe, it } = require('node:test')
-const Parser = require('../')
+const Parser = require('rabbit-routingkey-parser')
+
 const parser = new Parser()
 
 describe('Parser parses', () => {
@@ -25,7 +27,8 @@ describe('Parser parses', () => {
   })
 
   it('hash with no words', t => {
-    parser.parse('brave.new.#', 'brave.new.')
+    const result = parser.parse('brave.new.#', 'brave.new.')
+    t.assert.deepStrictEqual(result, ['brave.new.', ''])
   })
 
   it('stars and hash', t => {
@@ -44,7 +47,7 @@ describe('Parser parses', () => {
   })
 
   it('hash in middle', t => {
-    const result = parser.parse('brave.#.world', 'my.brave.new.world')
+    const result = parser.parse('brave.#.world', 'brave.new.world')
     t.assert.deepStrictEqual(result, ['brave.new.world', 'new'])
   })
 
@@ -71,17 +74,18 @@ describe('Parser parses', () => {
     ])
   })
 
-  it('many stars 2', t => {
-    const result = parser.parse(
-      'brave.new.*.*.happy.*',
-      'brave.new.world.is.happy.world'
-    )
-    t.assert.deepStrictEqual(result, [
-      'brave.new.world.is.happy.world',
-      'world',
-      'is',
-      'world'
-    ])
+  it('throws when only a part of the key matches', t => {
+    t.assert.throws(() => parser.parse('chat.*', 'other.chat.x.y'), /does not match/)
+  })
+
+  it('returns an empty string for a hash that matches zero words', t => {
+    const result = parser.parse('brave.#.world', 'brave.world')
+    t.assert.deepStrictEqual(result, ['brave.world', ''])
+  })
+
+  it('only a hash', t => {
+    const result = parser.parse('#', 'brave.new.world')
+    t.assert.deepStrictEqual(result, ['brave.new.world', 'brave.new.world'])
   })
 
   it('ends with many stars match', t => {
